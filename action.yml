@@ -1,0 +1,91 @@
+name: ApiGlow schema audit
+description: Grade an OpenAPI schema and fail the job on what it finds — annotations on the diff, the report on the job summary, SARIF for code scanning.
+author: ApiGlow
+branding:
+  icon: check-circle
+  color: purple
+
+inputs:
+  schema:
+    description: Path, URL or quoted pattern of the OpenAPI document — one per line for several. Leave empty when `config` is set.
+    required: false
+    default: ''
+  config:
+    description: The JSON config your documentation page inlines — its overlays, hidden operations, rule configuration and every spec it declares.
+    required: false
+    default: ''
+  baseline:
+    description: A baseline file written by `apiglow audit --write-baseline`. Only the findings it does not list fail the job, and an entry that no longer matches anything fails it too.
+    required: false
+    default: ''
+  fail-on:
+    description: Fail on a finding this severe or worse — error, warning, info or none.
+    required: false
+    default: error
+  min-severity:
+    description: List only the findings this severe or worse, in every report — error, warning or info. The verdict still reads the whole report.
+    required: false
+    default: info
+  annotations:
+    description: Annotate the pull request's diff with the findings.
+    required: false
+    default: 'true'
+  summary:
+    description: Write the Markdown report to the job summary.
+    required: false
+    default: 'true'
+  sarif:
+    description: 'Upload a SARIF report to GitHub code scanning. The job needs `security-events: write`.'
+    required: false
+    default: 'false'
+  args:
+    description: More `apiglow audit` options, separated by spaces — for instance `--min-grade B --language fr`.
+    required: false
+    default: ''
+  version:
+    description: The `apiglow` version to run. The default is the one this release of the action was made for.
+    required: false
+    default: 0.3.0
+  node-version:
+    description: The Node.js version to run it on.
+    required: false
+    default: '24'
+
+outputs:
+  passed:
+    description: '`true` when every check passed.'
+    value: ${{ steps.audit.outputs.passed }}
+  report:
+    description: Path of the JSON report — every finding with its position, fingerprint, rationale and fix.
+    value: ${{ steps.audit.outputs.report }}
+  sarif:
+    description: Path of the SARIF report, when `sarif` is on.
+    value: ${{ steps.audit.outputs.sarif }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: ${{ inputs.node-version }}
+    # Inputs reach the script as environment variables, never spliced into it:
+    # a value is data, whatever characters it holds.
+    - id: audit
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/audit.sh"'
+      env:
+        INPUT_SCHEMA: ${{ inputs.schema }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_MIN_SEVERITY: ${{ inputs.min-severity }}
+        INPUT_ANNOTATIONS: ${{ inputs.annotations }}
+        INPUT_SUMMARY: ${{ inputs.summary }}
+        INPUT_SARIF: ${{ inputs.sarif }}
+        INPUT_ARGS: ${{ inputs.args }}
+        INPUT_VERSION: ${{ inputs.version }}
+    # After a failed check too: the alerts are how the reader finds out why.
+    - if: ${{ always() && steps.audit.outputs.sarif != '' }}
+      uses: github/codeql-action/upload-sarif@v4
+      with:
+        sarif_file: ${{ steps.audit.outputs.sarif }}

@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: apiglow/audit-action@v0.3.0
+      - uses: apiglow/audit-action@v0.3.1
         with:
           schema: openapi.yaml
           baseline: audit-baseline.json
@@ -32,7 +32,7 @@ jobs:
 A monorepo — every schema a pattern matches, each audited under its path:
 
 ```yaml
-      - uses: apiglow/audit-action@v0.3.0
+      - uses: apiglow/audit-action@v0.3.1
         with:
           schema: 'apis/**/openapi.{yaml,json}'
           args: --fail-on-unmatched-globs
@@ -46,7 +46,7 @@ Code scanning alerts — the job needs the permission to upload them:
       security-events: write
     steps:
       - uses: actions/checkout@v7
-      - uses: apiglow/audit-action@v0.3.0
+      - uses: apiglow/audit-action@v0.3.1
         with:
           schema: openapi.yaml
           sarif: true
@@ -78,8 +78,8 @@ Code scanning alerts — the job needs the permission to upload them:
 
 ## Versions
 
-A tag of this action is the `apiglow` version it runs: `apiglow/audit-action@v0.3.0`
-runs `apiglow@0.3.0`. Pin it like any dependency — a new release can add a
+A tag of this action is the `apiglow` version it runs: `apiglow/audit-action@v0.3.1`
+runs `apiglow@0.3.1`. Pin it like any dependency — a new release can add a
 rule, and a rule added under a pipeline is a build that fails for a reason
 nobody changed.
 
